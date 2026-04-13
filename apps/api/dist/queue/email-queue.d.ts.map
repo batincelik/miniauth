@@ -1,0 +1,1 @@
+{"version":3,"file":"email-queue.d.ts","sourceRoot":"","sources":["../../src/queue/email-queue.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,KAAK,EAAE,MAAM,QAAQ,CAAC;AAC/B,OAAO,KAAK,EAAE,KAAK,EAAE,MAAM,SAAS,CAAC;AAErC,eAAO,MAAM,gBAAgB,UAAU,CAAC;AAExC,wBAAgB,gBAAgB,CAAC,UAAU,EAAE,KAAK,GAAG,KAAK,CAEzD"}

@@ -1,0 +1,347 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserAccountStatus {
+  ACTIVE
+  PENDING_VERIFICATION
+  LOCKED
+  DISABLED
+}
+
+enum ApplicationStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum RedirectUriKind {
+  REDIRECT
+  LOGOUT
+}
+
+enum AuditAction {
+  USER_REGISTERED
+  LOGIN_SUCCESS
+  LOGIN_FAILURE
+  LOGOUT
+  LOGOUT_ALL
+  PASSWORD_RESET_REQUESTED
+  PASSWORD_CHANGED
+  EMAIL_VERIFICATION_SENT
+  EMAIL_VERIFIED
+  SESSION_REVOKED
+  SESSIONS_REVOKED_ALL
+  APPLICATION_CREATED
+  APPLICATION_UPDATED
+  APPLICATION_DELETED
+  ADMIN_USER_STATUS_CHANGED
+  API_KEY_CREATED
+  API_KEY_REVOKED
+}
+
+enum LoginAttemptResult {
+  SUCCESS
+  FAILURE
+}
+
+enum ApiKeyStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum EmailMessageStatus {
+  QUEUED
+  SENT
+  FAILED
+}
+
+model User {
+  id           String             @id @default(cuid())
+  email        String             @unique
+  passwordHash String
+  status       UserAccountStatus  @default(PENDING_VERIFICATION)
+  emailVerifiedAt DateTime?
+  failedLoginAttempts Int         @default(0)
+  lockedUntil  DateTime?
+  lastLoginAt  DateTime?
+  lastLoginIp  String?
+  lastLoginUserAgent String?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  profile      UserProfile?
+  sessions     Session[]
+  refreshTokens RefreshToken[]
+  roles        UserRole[]
+  applicationsCreated Application[] @relation("ApplicationCreator")
+  auditLogs    AuditLog[]
+  loginAttempts LoginAttempt[]
+  apiKeys      ApiKey[]
+  verificationTokens VerificationToken[]
+  passwordResetTokens PasswordResetToken[]
+  oauthConsents OAuthConsent[]
+  oauthAuthorizationCodes OAuthAuthorizationCode[]
+}
+
+model UserProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName String?
+  avatarUrl   String?
+  metadata    Json    @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId     String   /// refresh token family / rotation lineage
+  ipAddress    String?
+  userAgent    String?
+  lastActivityAt DateTime @default(now())
+  revokedAt    DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  refreshTokens RefreshToken[]
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([revokedAt])
+}
+
+model RefreshToken {
+  id          String    @id @default(cuid())
+  sessionId   String
+  session     Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId    String
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  replacedById String?  @unique
+  replacedBy   RefreshToken? @relation("TokenRotation", fields: [replacedById], references: [id])
+  replaces     RefreshToken? @relation("TokenRotation")
+  createdAt   DateTime  @default(now())
+
+  @@index([sessionId])
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+}
+
+model VerificationToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Application {
+  id               String             @id @default(cuid())
+  name             String
+  slug             String             @unique
+  clientId         String             @unique
+  clientSecretHash String?            /// null for public clients
+  isConfidential   Boolean            @default(true)
+  status           ApplicationStatus  @default(ACTIVE)
+  environment      String?            /// e.g. development, staging, production
+  metadata         Json               @default("{}")
+  createdById      String?
+  createdBy        User?              @relation("ApplicationCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  redirectUris     ApplicationRedirectUri[]
+  allowedOrigins   ApplicationAllowedOrigin[]
+  oauthCodes       OAuthAuthorizationCode[]
+
+  @@index([createdById])
+  @@index([status])
+}
+
+model ApplicationRedirectUri {
+  id            String          @id @default(cuid())
+  applicationId String
+  application   Application     @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  uri           String
+  kind          RedirectUriKind @default(REDIRECT)
+  createdAt     DateTime        @default(now())
+
+  @@unique([applicationId, uri, kind])
+  @@index([applicationId])
+}
+
+model ApplicationAllowedOrigin {
+  id            String      @id @default(cuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  origin        String
+  createdAt     DateTime    @default(now())
+
+  @@unique([applicationId, origin])
+  @@index([applicationId])
+}
+
+model AuditLog {
+  id         String      @id @default(cuid())
+  action     AuditAction
+  actorUserId String?
+  actorUser   User?     @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  targetType String?
+  targetId   String?
+  ipAddress  String?
+  userAgent  String?
+  metadata   Json        @default("{}")
+  createdAt  DateTime    @default(now())
+
+  @@index([action])
+  @@index([actorUserId])
+  @@index([createdAt])
+}
+
+model LoginAttempt {
+  id         String              @id @default(cuid())
+  userId     String?
+  user       User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email      String
+  result     LoginAttemptResult
+  reason     String?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime            @default(now())
+
+  @@index([email])
+  @@index([userId])
+  @@index([createdAt])
+  @@index([ipAddress])
+}
+
+model ApiKey {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  prefix      String       /// first chars for UI lookup
+  keyHash     String       @unique
+  scopes      Json         @default("[]") /// future: string[] of scope names
+  status      ApiKeyStatus @default(ACTIVE)
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  permissions RolePermission[]
+  userRoles   UserRole[]
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+}
+
+/// OAuth2 / OIDC readiness: authorization codes (hashed)
+model OAuthAuthorizationCode {
+  id            String      @id @default(cuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash      String      @unique
+  redirectUri   String
+  scopes        Json        @default("[]")
+  expiresAt     DateTime
+  usedAt        DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@index([applicationId])
+  @@index([expiresAt])
+}
+
+model OAuthConsent {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId      String   /// application's clientId string
+  scopes        Json     @default("[]")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([userId, clientId])
+}
+
+model EmailMessageLog {
+  id          String             @id @default(cuid())
+  toEmail     String
+  template    String
+  status      EmailMessageStatus @default(QUEUED)
+  error       String?
+  metadata    Json               @default("{}")
+  createdAt   DateTime           @default(now())
+
+  @@index([toEmail])
+  @@index([createdAt])
+}

@@ -1,0 +1,1 @@
+{"version":3,"file":"dev-provider.d.ts","sourceRoot":"","sources":["../src/dev-provider.ts"],"names":[],"mappings":"AAAA,OAAO,KAAK,EAAE,UAAU,EAAE,MAAM,gBAAgB,CAAC;AACjD,OAAO,KAAK,EAAE,aAAa,EAAkB,MAAM,YAAY,CAAC;AAEhE,wDAAwD;AACxD,wBAAgB,sBAAsB,CAAC,MAAM,EAAE,UAAU,GAAG,aAAa,CAUxE"}

@@ -1,0 +1,12 @@
+{
+  "/_not-found/page": "/_not-found",
+  "/apps/page": "/apps",
+  "/admin/page": "/admin",
+  "/register/page": "/register",
+  "/page": "/",
+  "/verify-email/page": "/verify-email",
+  "/forgot-password/page": "/forgot-password",
+  "/login/page": "/login",
+  "/dashboard/page": "/dashboard",
+  "/reset-password/page": "/reset-password"
+}

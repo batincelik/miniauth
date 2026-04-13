@@ -1,0 +1,40 @@
+{
+  "name": "@miniauth/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "lint": "eslint src",
+    "lint:fix": "eslint src --fix",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/cors": "^10.0.1",
+    "@fastify/helmet": "^12.0.1",
+    "@fastify/rate-limit": "^10.1.1",
+    "@miniauth/auth": "workspace:*",
+    "@miniauth/crypto": "workspace:*",
+    "@miniauth/db": "workspace:*",
+    "@miniauth/email": "workspace:*",
+    "@miniauth/logger": "workspace:*",
+    "@miniauth/rbac": "workspace:*",
+    "@miniauth/shared": "workspace:*",
+    "@miniauth/types": "workspace:*",
+    "bullmq": "^5.34.5",
+    "fastify": "^5.2.0",
+    "fastify-plugin": "^5.0.1",
+    "ioredis": "^5.4.2",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@miniauth/config": "workspace:*",
+    "@types/node": "^22.10.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

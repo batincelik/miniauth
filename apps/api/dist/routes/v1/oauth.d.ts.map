@@ -1,0 +1,1 @@
+{"version":3,"file":"oauth.d.ts","sourceRoot":"","sources":["../../../src/routes/v1/oauth.ts"],"names":[],"mappings":"AAAA,OAAO,KAAK,EAAE,kBAAkB,EAAE,MAAM,SAAS,CAAC;AAElD,2EAA2E;AAC3E,QAAA,MAAM,OAAO,EAAE,kBAAkB,CAAC;IAAE,MAAM,EAAE,MAAM,CAAA;CAAE,CAcnD,CAAC;AAEF,eAAe,OAAO,CAAC"}
